@@ -1,0 +1,64 @@
+name: Build Discord Phoenix Android (PT-BR + Fallback)
+
+on:
+  workflow_dispatch:
+    inputs:
+      package_name:
+        description: 'Nome do pacote Android'
+        required: true
+        default: 'com.discord.phoenix'
+        type: string
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Java (para assinatura do APK)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Instalar pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: latest
+
+      - name: Configurar Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Instalar dependências
+        run: pnpm install --frozen-lockfile
+
+      - name: Compilar APK (tenta pt-BR com fallback para pt)
+        run: |
+          if node scripts/patchAndroid.ts \
+            --architecture arm64_v8a \
+            --density xxhdpi \
+            --language pt-BR \
+            --package "${{ github.event.inputs.package_name }}" \
+            --output phoenix-ptbr.apk; then
+            echo "✅ Build concluído com o idioma pt-BR!"
+          else
+            echo "⚠️ Split pt-BR indisponível. Iniciando fallback para pt..."
+            node scripts/patchAndroid.ts \
+              --architecture arm64_v8a \
+              --density xxhdpi \
+              --language pt \
+              --package "${{ github.event.inputs.package_name }}" \
+              --output phoenix-ptbr.apk
+          fi
+
+      - name: Disponibilizar APK para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: discord-phoenix-android-ptbr
+          path: phoenix-ptbr.apk
+          retention-days: 7
