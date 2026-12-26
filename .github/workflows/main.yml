@@ -35,21 +35,23 @@ jobs:
       - name: Instalar dependências
         run: pnpm install --frozen-lockfile
 
-      - name: Compilar APK (tenta pt-BR com fallback para pt)
+      - name: Compilar APK (tenta pt_rBR com fallback para en)
         run: |
           if node scripts/patchAndroid.ts \
             --architecture arm64_v8a \
             --density xxhdpi \
-            --language pt-BR \
+            --language pt_rBR \
             --package "${{ github.event.inputs.package_name }}" \
             --output phoenix-ptbr.apk; then
-            echo "✅ Build concluído com o idioma pt-BR!"
+            echo "✅ Build concluído com o idioma pt_rBR!"
           else
-            echo "⚠️ Split pt-BR indisponível. Iniciando fallback para pt..."
+            echo "⚠️ Split pt_rBR não aceito pelo script. Mostrando opções válidas:"
+            node scripts/patchAndroid.ts --help || true
+            echo "🔄 Iniciando fallback garantido para en..."
             node scripts/patchAndroid.ts \
               --architecture arm64_v8a \
               --density xxhdpi \
-              --language pt \
+              --language en \
               --package "${{ github.event.inputs.package_name }}" \
               --output phoenix-ptbr.apk
           fi
